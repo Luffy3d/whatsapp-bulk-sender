@@ -1,13 +1,15 @@
 {
   "manifest_version": 3,
   "name": "WA Bulk Sender",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "Send bulk WhatsApp messages from CSV/Excel with custom delays and personalized templates.",
   "permissions": [
     "activeTab",
     "scripting",
     "storage",
-    "tabs"
+    "unlimitedStorage",
+    "tabs",
+    "alarms"
   ],
   "host_permissions": [
     "https://web.whatsapp.com/*"

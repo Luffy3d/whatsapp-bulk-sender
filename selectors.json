@@ -1,0 +1,75 @@
+{
+  "_comment": "WA Bulk Sender — selector config. Host on GitHub raw. Edit here when Meta updates WA Web. Extension fetches on startup and merges over bundled defaults. No store review needed.",
+  "_version": "1.5",
+
+  "chatInput": [
+    "div[data-tab='10'][contenteditable='true']",
+    "div[contenteditable='true'][data-lexical-editor='true']",
+    "footer div[contenteditable='true']",
+    "div[role='textbox'][contenteditable='true']",
+    "div[title='Type a message']"
+  ],
+
+  "sendBtn": [
+    "button[data-tab='11']",
+    "button[aria-label='Send']",
+    "[data-testid='send']",
+    "[data-testid='compose-btn-send']",
+    "span[data-icon='send']",
+    "button span[data-icon='send']"
+  ],
+
+  "attachBtn": [
+    "[data-testid='attach-btn']",
+    "[data-testid='attach-menu-plus']",
+    "[data-testid='clip']",
+    "span[data-icon='attach-menu-plus']",
+    "span[data-icon='clip']",
+    "[title='Attach']"
+  ],
+
+  "attachMenuImage": [
+    "[data-testid='mi-attach-image']",
+    "[data-testid='attach-image']",
+    "[data-icon='image']",
+    "[data-icon='camera']",
+    "[data-icon='photo']"
+  ],
+
+  "attachMenuDocument": [
+    "[data-testid='mi-attach-document']",
+    "[data-testid='attach-doc']",
+    "[data-testid='mi-attach-media']",
+    "[data-icon='document']",
+    "[data-icon='doc']"
+  ],
+
+  "attachSendBtn": [
+    "[data-testid='send-btn']",
+    "[data-testid='media-send-btn']",
+    "span[data-icon='send']"
+  ],
+
+  "captionInput": [
+    "[data-testid='media-caption-input']",
+    "[data-testid='caption-input']"
+  ],
+
+  "modalSelectors": [
+    "[data-testid='popup-contents']",
+    "div[role='dialog']",
+    "div[data-animate-modal-backdrop]"
+  ],
+
+  "chatList": [
+    "[data-testid='chat-list']",
+    "aside[aria-label]",
+    "[data-testid='default-user']"
+  ],
+
+  "qrCode": [
+    "canvas[aria-label]",
+    "[data-testid='qrcode']",
+    "div[data-ref]"
+  ]
+}
