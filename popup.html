@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WA Bulk Sender</title>
+<script src="lib/xlsx.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --green: #00a884;
+    --green-dark: #008f70;
+    --green-light: #e7f8f4;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: 400px;
+    min-height: 500px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #00a884 0%, #005c4b 100%);
+    padding: 14px 18px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-icon {
+    width: 32px; height: 32px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .header h1 { font-size: 15px; font-weight: 600; color: #fff; }
+  .header p { font-size: 11px; color: rgba(255,255,255,0.7); }
+  .header-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* Content */
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .field { margin-bottom: 14px; }
+
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--green); }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  select option { background: var(--surface2); }
+
+  /* Upload area */
+  .upload-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-area:hover, .upload-area.drag { border-color: var(--green); background: var(--green-light)20; }
+  .upload-area input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 28px; margin-bottom: 6px; }
+  .upload-text { font-size: 13px; color: var(--text-muted); }
+  .upload-text strong { color: var(--green); }
+
+  /* File preview */
+  .file-info {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .file-info.show { display: flex; }
+  .file-info-icon { font-size: 22px; }
+  .file-info-name { font-size: 12px; font-weight: 500; flex: 1; }
+  .file-info-count { font-size: 11px; color: var(--green); font-family: 'DM Mono', monospace; }
+  .file-clear { cursor: pointer; color: var(--text-muted); font-size: 16px; }
+  .file-clear:hover { color: var(--red); }
+
+  /* Delay row */
+  .delay-row { display: flex; gap: 10px; }
+  .delay-row .field { flex: 1; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .toggle-label { font-size: 12px; font-weight: 500; }
+  .toggle-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .toggle {
+    width: 38px; height: 20px;
+    background: var(--border);
+    border-radius: 20px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--green); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: left 0.2s;
+  }
+  .toggle.on::after { left: 21px; }
+
+  /* Variables hint */
+  .vars-hint {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;
+  }
+  .var-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--green);
+    cursor: pointer;
+  }
+  .var-chip:hover { background: var(--green); color: #fff; border-color: var(--green); }
+
+  /* Preview table */
+  .preview-wrap {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th {
+    background: var(--surface2);
+    padding: 7px 10px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+  }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--border)50; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--surface)50; }
+
+  /* Progress panel */
+  .progress-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .progress-numbers {
+    display: flex; gap: 0;
+    margin-bottom: 12px;
+  }
+  .stat {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-val { font-size: 22px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.red { color: var(--red); }
+  .stat-val.yellow { color: var(--yellow); }
+  .stat-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  .progress-bar-wrap {
+    height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), #00d4a8);
+    border-radius: 3px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .current-contact {
+    margin-top: 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .current-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* Status badge */
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;
+    margin-bottom: 14px;
+  }
+  .status-badge.idle { background: var(--surface2); color: var(--text-muted); }
+  .status-badge.running { background: #00a88420; color: var(--green); border: 1px solid var(--green)40; }
+  .status-badge.paused { background: #f59e0b20; color: var(--yellow); border: 1px solid var(--yellow)40; }
+  .status-badge.done { background: #00a88420; color: var(--green); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* Buttons */
+  .btn {
+    width: 100%; padding: 11px;
+    border-radius: var(--radius);
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 600;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-outline {
+    background: transparent; color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--text-muted); color: var(--text); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red)40; }
+  .btn-danger:hover { background: var(--red)10; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row .btn { flex: 1; }
+
+  /* Log */
+  .log-wrap {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 140px;
+    overflow-y: auto;
+    padding: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .log-entry { color: var(--text-muted); }
+  .log-entry.ok { color: #7ee787; }
+  .log-entry.err { color: #f85149; }
+  .log-entry.info { color: #79c0ff; }
+
+  /* Column mapping notice */
+  .notice {
+    background: #79c0ff15;
+    border: 1px solid #79c0ff30;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #79c0ff;
+    margin-bottom: 14px;
+    display: flex; gap: 8px; align-items: flex-start;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">💬</div>
+  <div>
+    <h1>WA Bulk Sender</h1>
+    <p>WhatsApp Web Campaign Tool</p>
+  </div>
+  <span class="header-badge" id="versionBadge">v1.0</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="setup">📋 Setup</div>
+  <div class="tab" data-tab="message">✍️ Message</div>
+  <div class="tab" data-tab="campaign">🚀 Campaign</div>
+</div>
+
+<!-- ── SETUP PANEL ─────────────────────────────────────────── -->
+<div class="panel active" id="panel-setup">
+
+  <div class="field">
+    <label>Upload Contact File</label>
+    <div class="upload-area" id="uploadArea">
+      <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+      <div class="upload-icon">📂</div>
+      <div class="upload-text">
+        <strong>Click or drag</strong> your CSV / Excel file<br>
+        <span style="font-size:11px">Needs columns: phone, name — optionally: message, custom1, custom2</span>
+      </div>
+    </div>
+    <div class="file-info" id="fileInfo">
+      <span class="file-info-icon">📊</span>
+      <span class="file-info-name" id="fileName">file.xlsx</span>
+      <span class="file-info-count" id="fileCount">0 contacts</span>
+      <span class="file-clear" id="fileClear" title="Remove">✕</span>
+    </div>
+  </div>
+
+  <div style="margin-top:8px">
+    <button class="btn btn-outline" id="btnDownloadSample" style="font-size:12px; padding:8px 12px;">
+      ⬇️ Download Sample File
+    </button>
+  </div>
+
+  <div id="previewSection" style="display:none">
+    <div class="notice">
+      ℹ️ <span>Make sure your file has a <b>phone</b> and <b>name</b> column. For per-contact messages, add a <b>message</b> column.</span>
+    </div>
+    <label>Preview (first 5 rows)</label>
+    <div class="preview-wrap">
+      <table id="previewTable"></table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── MESSAGE PANEL ───────────────────────────────────────── -->
+<div class="panel" id="panel-message">
+
+  <div class="toggle-row" id="useColMsgToggle">
+    <div>
+      <div class="toggle-label">Use "message" column from file</div>
+      <div class="toggle-desc">Each contact gets their own message from the file</div>
+    </div>
+    <div class="toggle" id="colMsgToggle"></div>
+  </div>
+
+  <div id="templateSection" class="field">
+    <label>Message Template</label>
+    <textarea id="messageTemplate" placeholder="Hi {name}, this is Ranga from XYZ Agency. We help businesses like yours grow with targeted digital marketing...
+
+Let me know if you'd like a free strategy call! 📞"></textarea>
+    <div style="margin-top:6px">
+      <label style="margin-bottom:4px">Insert variable:</label>
+      <div class="vars-hint">
+        <span class="var-chip" data-var="{name}">&#123;name&#125;</span>
+        <span class="var-chip" data-var="{phone}">&#123;phone&#125;</span>
+        <span class="var-chip" data-var="{custom1}">&#123;custom1&#125;</span>
+        <span class="var-chip" data-var="{custom2}">&#123;custom2&#125;</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Preview (with sample data)</label>
+    <div id="msgPreview" style="
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      min-height: 60px;
+      white-space: pre-wrap;
+    ">Your preview will appear here…</div>
+  </div>
+
+  <div class="delay-row">
+    <div class="field">
+      <label>Min Delay (seconds)</label>
+      <input type="number" id="minDelay" value="20" min="5" max="300">
+    </div>
+    <div class="field">
+      <label>Max Delay (seconds)</label>
+      <input type="number" id="maxDelay" value="45" min="5" max="600">
+    </div>
+  </div>
+  <div style="font-size:11px; color: var(--text-muted); margin-top:-8px; margin-bottom:14px;">
+    ⚠️ Minimum 20s recommended to avoid WhatsApp bans
+  </div>
+
+</div>
+
+<!-- ── CAMPAIGN PANEL ──────────────────────────────────────── -->
+<div class="panel" id="panel-campaign">
+
+  <div class="status-badge idle" id="statusBadge">
+    <div class="status-dot"></div>
+    <span id="statusText">Ready to launch</span>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-numbers">
+      <div class="stat">
+        <div class="stat-val green" id="statSent">0</div>
+        <div class="stat-label">Sent</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val red" id="statFailed">0</div>
+        <div class="stat-label">Failed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val yellow" id="statRemaining">0</div>
+        <div class="stat-label">Remaining</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="statTotal">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="current-contact" id="currentContactWrap" style="display:none">
+      <div class="current-dot"></div>
+      <span id="currentContactText">Sending to…</span>
+    </div>
+  </div>
+
+  <div class="log-wrap" id="logWrap">
+    <div class="log-entry info">[ Campaign log will appear here ]</div>
+  </div>
+
+  <div class="btn-row" style="margin-bottom:8px">
+    <button class="btn btn-primary" id="btnStart">🚀 Start Campaign</button>
+    <button class="btn btn-outline" id="btnPause" style="display:none">⏸ Pause</button>
+    <button class="btn btn-outline" id="btnResume" style="display:none">▶ Resume</button>
+  </div>
+  <button class="btn btn-danger" id="btnStop" style="display:none">⛔ Stop Campaign</button>
+
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
